@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dji.gpsstreamer.DjiRSdkProtocolTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-06-08T19:54:40.228Z" hostname="DESKTOP-VLOKNGU" time="0.007">
+  <properties/>
+  <testcase name="testOfficialDjiCrcVerification" classname="com.dji.gpsstreamer.DjiRSdkProtocolTest" time="0.007"/>
+  <system-out><![CDATA[CRC-16 verification passed! Calculated: 0xEE57
+CRC-32 verification passed! Calculated: 0xD0E1FAF4
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

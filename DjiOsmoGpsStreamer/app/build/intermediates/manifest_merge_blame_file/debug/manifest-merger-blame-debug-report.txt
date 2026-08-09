@@ -1,0 +1,213 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.dji.gpsstreamer"
+4    android:versionCode="1"
+5    android:versionName="1.0.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <!-- Location Permissions -->
+12    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+12-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:6:5-79
+12-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:6:22-76
+13    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+13-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:7:5-81
+13-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:7:22-78
+14    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+14-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:8:5-85
+14-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:8:22-82
+15
+16    <!-- Bluetooth Permissions (Android 12 and above) -->
+17    <uses-permission
+17-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:11:5-13:31
+18        android:name="android.permission.BLUETOOTH_SCAN"
+18-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:11:22-70
+19        android:usesPermissionFlags="neverForLocation" />
+19-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:12:9-55
+20    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+20-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:14:5-76
+20-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:14:22-73
+21
+22    <!-- Legacy Bluetooth Permissions (for older Android versions compatibility) -->
+23    <uses-permission
+23-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:17:5-18:38
+24        android:name="android.permission.BLUETOOTH"
+24-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:17:22-65
+25        android:maxSdkVersion="30" />
+25-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:18:9-35
+26    <uses-permission
+26-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:19:5-20:38
+27        android:name="android.permission.BLUETOOTH_ADMIN"
+27-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:19:22-71
+28        android:maxSdkVersion="30" />
+28-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:20:9-35
+29
+30    <!-- Foreground Service Permissions -->
+31    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+31-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:23:5-77
+31-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:23:22-74
+32    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+32-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:24:5-86
+32-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:24:22-83
+33
+34    <!-- Wake Lock Permission -->
+35    <uses-permission android:name="android.permission.WAKE_LOCK" />
+35-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:27:5-68
+35-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:27:22-65
+36
+37    <permission
+37-->[androidx.core:core:1.12.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802e708134d724944d419c5e70c5c1\transformed\core-1.12.0\AndroidManifest.xml:22:5-24:47
+38        android:name="com.dji.gpsstreamer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+38-->[androidx.core:core:1.12.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802e708134d724944d419c5e70c5c1\transformed\core-1.12.0\AndroidManifest.xml:23:9-81
+39        android:protectionLevel="signature" />
+39-->[androidx.core:core:1.12.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802e708134d724944d419c5e70c5c1\transformed\core-1.12.0\AndroidManifest.xml:24:9-44
+40
+41    <uses-permission android:name="com.dji.gpsstreamer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+41-->[androidx.core:core:1.12.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802e708134d724944d419c5e70c5c1\transformed\core-1.12.0\AndroidManifest.xml:26:5-97
+41-->[androidx.core:core:1.12.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802e708134d724944d419c5e70c5c1\transformed\core-1.12.0\AndroidManifest.xml:26:22-94
+42
+43    <application
+43-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:29:5-52:19
+44        android:allowBackup="true"
+44-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:30:9-35
+45        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+45-->[androidx.core:core:1.12.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802e708134d724944d419c5e70c5c1\transformed\core-1.12.0\AndroidManifest.xml:28:18-86
+46        android:debuggable="true"
+47        android:extractNativeLibs="false"
+48        android:icon="@android:drawable/sym_def_app_icon"
+48-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:31:9-58
+49        android:label="DJI Osmo GPS Telemetry"
+49-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:32:9-47
+50        android:supportsRtl="true"
+50-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:33:9-35
+51        android:theme="@android:style/Theme.Material.NoActionBar" >
+51-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:34:9-66
+52        <activity
+52-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:36:9-44:20
+53            android:name="com.dji.gpsstreamer.MainActivity"
+53-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:37:13-41
+54            android:exported="true"
+54-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:38:13-36
+55            android:theme="@android:style/Theme.Material.NoActionBar" >
+55-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:39:13-70
+56            <intent-filter>
+56-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:40:13-43:29
+57                <action android:name="android.intent.action.MAIN" />
+57-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:41:17-69
+57-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:41:25-66
+58
+59                <category android:name="android.intent.category.LAUNCHER" />
+59-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:42:17-77
+59-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:42:27-74
+60            </intent-filter>
+61        </activity>
+62
+63        <service
+63-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:46:9-50:56
+64            android:name="com.dji.gpsstreamer.service.GpsTelemetryService"
+64-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:47:13-56
+65            android:enabled="true"
+65-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:48:13-35
+66            android:exported="false"
+66-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:49:13-37
+67            android:foregroundServiceType="location" />
+67-->C:\Users\M0rty\.gemini\antigravity\scratch\DjiOsmoGpsStreamer\app\src\main\AndroidManifest.xml:50:13-53
+68
+69        <activity
+69-->[androidx.compose.ui:ui-test-manifest:1.5.4] C:\Users\M0rty\.gradle\caches\8.13\transforms\b19e8f4d41b9080ff7a4c2cf20d91098\transformed\jetified-ui-test-manifest-1.5.4\AndroidManifest.xml:23:9-25:39
+70            android:name="androidx.activity.ComponentActivity"
+70-->[androidx.compose.ui:ui-test-manifest:1.5.4] C:\Users\M0rty\.gradle\caches\8.13\transforms\b19e8f4d41b9080ff7a4c2cf20d91098\transformed\jetified-ui-test-manifest-1.5.4\AndroidManifest.xml:24:13-63
+71            android:exported="true" />
+71-->[androidx.compose.ui:ui-test-manifest:1.5.4] C:\Users\M0rty\.gradle\caches\8.13\transforms\b19e8f4d41b9080ff7a4c2cf20d91098\transformed\jetified-ui-test-manifest-1.5.4\AndroidManifest.xml:25:13-36
+72        <activity
+72-->[androidx.compose.ui:ui-tooling-android:1.5.4] C:\Users\M0rty\.gradle\caches\8.13\transforms\052ce89cba771cd193799256eb73e38c\transformed\jetified-ui-tooling-release\AndroidManifest.xml:23:9-25:39
+73            android:name="androidx.compose.ui.tooling.PreviewActivity"
+73-->[androidx.compose.ui:ui-tooling-android:1.5.4] C:\Users\M0rty\.gradle\caches\8.13\transforms\052ce89cba771cd193799256eb73e38c\transformed\jetified-ui-tooling-release\AndroidManifest.xml:24:13-71
+74            android:exported="true" />
+74-->[androidx.compose.ui:ui-tooling-android:1.5.4] C:\Users\M0rty\.gradle\caches\8.13\transforms\052ce89cba771cd193799256eb73e38c\transformed\jetified-ui-tooling-release\AndroidManifest.xml:25:13-36
+75        <activity
+75-->[com.google.android.gms:play-services-base:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\fa297cddb42df9d13ecc294ac4705548\transformed\jetified-play-services-base-18.1.0\AndroidManifest.xml:20:9-22:45
+76            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+76-->[com.google.android.gms:play-services-base:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\fa297cddb42df9d13ecc294ac4705548\transformed\jetified-play-services-base-18.1.0\AndroidManifest.xml:20:19-85
+77            android:exported="false"
+77-->[com.google.android.gms:play-services-base:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\fa297cddb42df9d13ecc294ac4705548\transformed\jetified-play-services-base-18.1.0\AndroidManifest.xml:22:19-43
+78            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+78-->[com.google.android.gms:play-services-base:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\fa297cddb42df9d13ecc294ac4705548\transformed\jetified-play-services-base-18.1.0\AndroidManifest.xml:21:19-78
+79
+80        <meta-data
+80-->[com.google.android.gms:play-services-basement:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\ea33e6627475a5fae59a9f05621f4978\transformed\jetified-play-services-basement-18.1.0\AndroidManifest.xml:21:9-23:69
+81            android:name="com.google.android.gms.version"
+81-->[com.google.android.gms:play-services-basement:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\ea33e6627475a5fae59a9f05621f4978\transformed\jetified-play-services-basement-18.1.0\AndroidManifest.xml:22:13-58
+82            android:value="@integer/google_play_services_version" />
+82-->[com.google.android.gms:play-services-basement:18.1.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\ea33e6627475a5fae59a9f05621f4978\transformed\jetified-play-services-basement-18.1.0\AndroidManifest.xml:23:13-66
+83
+84        <provider
+84-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:24:9-32:20
+85            android:name="androidx.startup.InitializationProvider"
+85-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:25:13-67
+86            android:authorities="com.dji.gpsstreamer.androidx-startup"
+86-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:26:13-68
+87            android:exported="false" >
+87-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:27:13-37
+88            <meta-data
+88-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:29:13-31:52
+89                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+89-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:30:17-75
+90                android:value="androidx.startup" />
+90-->[androidx.emoji2:emoji2:1.4.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\1155e66b47978a4d0dbcb3d806d97f96\transformed\jetified-emoji2-1.4.0\AndroidManifest.xml:31:17-49
+91            <meta-data
+91-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802a1466a85987bb4e303934c9c464\transformed\jetified-lifecycle-process-2.6.2\AndroidManifest.xml:29:13-31:52
+92                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+92-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802a1466a85987bb4e303934c9c464\transformed\jetified-lifecycle-process-2.6.2\AndroidManifest.xml:30:17-78
+93                android:value="androidx.startup" />
+93-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\M0rty\.gradle\caches\8.13\transforms\08802a1466a85987bb4e303934c9c464\transformed\jetified-lifecycle-process-2.6.2\AndroidManifest.xml:31:17-49
+94            <meta-data
+94-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:29:13-31:52
+95                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+95-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:30:17-85
+96                android:value="androidx.startup" />
+96-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:31:17-49
+97        </provider>
+98
+99        <receiver
+99-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:34:9-52:20
+100            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+100-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:35:13-76
+101            android:directBootAware="false"
+101-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:36:13-44
+102            android:enabled="true"
+102-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:37:13-35
+103            android:exported="true"
+103-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:38:13-36
+104            android:permission="android.permission.DUMP" >
+104-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:39:13-57
+105            <intent-filter>
+105-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:40:13-42:29
+106                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+106-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:41:17-91
+106-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:41:25-88
+107            </intent-filter>
+108            <intent-filter>
+108-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:43:13-45:29
+109                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+109-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:44:17-85
+109-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:44:25-82
+110            </intent-filter>
+111            <intent-filter>
+111-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:46:13-48:29
+112                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+112-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:47:17-88
+112-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:47:25-85
+113            </intent-filter>
+114            <intent-filter>
+114-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:49:13-51:29
+115                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+115-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:50:17-95
+115-->[androidx.profileinstaller:profileinstaller:1.3.0] C:\Users\M0rty\.gradle\caches\8.13\transforms\a63e11f8d03f395a0c7f8dfddc2265d0\transformed\jetified-profileinstaller-1.3.0\AndroidManifest.xml:50:25-92
+116            </intent-filter>
+117        </receiver>
+118    </application>
+119
+120</manifest>

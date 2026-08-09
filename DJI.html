@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DJI R SDK – Osmo GPS Controller Deep Dive</title>
+  <meta name="description" content="A comprehensive visual reference for the DJI Osmo GPS Bluetooth Remote Controller demo: protocol structure, BLE stack, GPS pipeline, command catalogue and porting guide."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <style>
+    /* =============================================
+       DESIGN TOKENS
+    ============================================= */
+    :root {
+      --bg: #080c14;
+      --bg2: #0d1220;
+      --bg3: #111827;
+      --card: #131c2e;
+      --card2: #182032;
+      --border: rgba(99,180,255,0.12);
+      --border2: rgba(99,180,255,0.22);
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --accent3: #34d399;
+      --accent4: #f472b6;
+      --accent5: #fb923c;
+      --text: #e2e8f0;
+      --text2: #94a3b8;
+      --text3: #64748b;
+      --glow: rgba(56,189,248,0.18);
+      --glow2: rgba(129,140,248,0.15);
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* =============================================
+       ANIMATED BACKGROUND GRID
+    ============================================= */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* =============================================
+       NAVIGATION
+    ============================================= */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(8,12,20,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    .nav-logo {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+
+    .nav-links a {
+      color: var(--text2);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .nav-links a:hover { background: var(--border); color: var(--accent); }
+
+    /* =============================================
+       HERO
+    ============================================= */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 7rem 2rem 4rem;
+      overflow: hidden;
+    }
+
+    .hero-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+    .hero-orb-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(56,189,248,0.2), transparent 70%);
+      top: -200px; left: -200px;
+      animation: float1 8s ease-in-out infinite;
+    }
+    .hero-orb-2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(129,140,248,0.18), transparent 70%);
+      bottom: -150px; right: -150px;
+      animation: float2 10s ease-in-out infinite;
+    }
+    .hero-orb-3 {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(52,211,153,0.15), transparent 70%);
+      top: 40%; left: 60%;
+      animation: float3 12s ease-in-out infinite;
+    }
+
+    @keyframes float1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(40px,30px); } }
+    @keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-30px,-40px); } }
+    @keyframes float3 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(20px,-20px); } }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(56,189,248,0.1);
+      border: 1px solid rgba(56,189,248,0.3);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-title {
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.7s 0.1s ease both;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      max-width: 700px;
+      font-size: 1.1rem;
+      color: var(--text2);
+      margin-bottom: 2.5rem;
+      animation: fadeUp 0.7s 0.2s ease both;
+    }
+
+    .hero-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: center;
+      animation: fadeUp 0.7s 0.3s ease both;
+    }
+
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text2);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =============================================
+       SECTION LAYOUT
+    ============================================= */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 5rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-desc {
+      color: var(--text2);
+      max-width: 700px;
+      margin-bottom: 3rem;
+      font-size: 1rem;
+    }
+
+    /* =============================================
+       DIVIDER
+    ============================================= */
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border2), transparent);
+      margin: 0 auto;
+      max-width: 1200px;
+    }
+
+    /* =============================================
+       CARDS
+    ============================================= */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border2);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 0 1px var(--border2);
+    }
+
+    .card-icon {
+      width: 44px; height: 44px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-desc {
+      color: var(--text2);
+      font-size: 0.88rem;
+      line-height: 1.65;
+    }
+
+    /* =============================================
+       GRID LAYOUTS
+    ============================================= */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* =============================================
+       FRAME STRUCTURE VISUALIZATION
+    ============================================= */
+    .frame-visual {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      overflow-x: auto;
+    }
+
+    .frame-row {
+      display: flex;
+      gap: 0;
+      align-items: stretch;
+      min-width: 700px;
+    }
+
+    .frame-field {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 0.75rem 0.5rem 0.6rem;
+      transition: all 0.25s;
+      cursor: default;
+    }
+    .frame-field:hover { filter: brightness(1.3); transform: scaleY(1.05); z-index: 2; }
+
+    .frame-field:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .frame-field:last-child  { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+    .ff-sof   { background: rgba(56,189,248,0.22); flex: 0 0 48px; }
+    .ff-vl    { background: rgba(129,140,248,0.22); flex: 0 0 88px; }
+    .ff-ct    { background: rgba(244,114,182,0.22); flex: 0 0 64px; }
+    .ff-enc   { background: rgba(251,146,60,0.22); flex: 0 0 56px; }
+    .ff-res   { background: rgba(100,116,139,0.18); flex: 0 0 72px; }
+    .ff-seq   { background: rgba(52,211,153,0.22); flex: 0 0 72px; }
+    .ff-c16   { background: rgba(56,189,248,0.15); flex: 0 0 72px; }
+    .ff-data  { background: rgba(129,140,248,0.28); flex: 1 1 auto; }
+    .ff-c32   { background: rgba(52,211,153,0.18); flex: 0 0 80px; }
+
+    .ff-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.05em;
+    }
+
+    .ff-size {
+      font-size: 0.62rem;
+      color: var(--text3);
+      margin-top: 0.25rem;
+    }
+
+    .ff-hex {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      margin-top: 0.3rem;
+      opacity: 0.9;
+    }
+
+    .frame-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.5rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--text2);
+    }
+
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* =============================================
+       CODE BLOCK
+    ============================================= */
+    .code-block {
+      background: #060c16;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.75;
+      tab-size: 4;
+    }
+
+    .code-block .kw  { color: #c678dd; }
+    .code-block .ty  { color: #e5c07b; }
+    .code-block .fn  { color: #61afef; }
+    .code-block .cm  { color: #5c6370; font-style: italic; }
+    .code-block .st  { color: #98c379; }
+    .code-block .nu  { color: #d19a66; }
+    .code-block .va  { color: #e06c75; }
+
+    .code-wrap {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .code-filename {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text2);
+    }
+
+    .code-lang {
+      font-size: 0.7rem;
+      color: var(--accent);
+      background: rgba(56,189,248,0.1);
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+    }
+
+    /* =============================================
+       FLOW / TIMELINE
+    ============================================= */
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .flow-step {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      position: relative;
+    }
+
+    .flow-step::before {
+      content: '';
+      position: absolute;
+      left: 19px;
+      top: 44px;
+      bottom: -16px;
+      width: 2px;
+      background: linear-gradient(var(--accent), var(--accent2));
+      opacity: 0.3;
+    }
+    .flow-step:last-child::before { display: none; }
+
+    .flow-num {
+      width: 40px; height: 40px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      box-shadow: 0 0 20px var(--glow);
+    }
+
+    .flow-content {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1.1rem 1.25rem;
+      flex: 1;
+      margin-bottom: 1rem;
+      transition: all 0.25s;
+    }
+
+    .flow-content:hover { border-color: var(--border2); }
+
+    .flow-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.4rem;
+      color: var(--accent);
+    }
+
+    .flow-desc {
+      color: var(--text2);
+      font-size: 0.87rem;
+      line-height: 1.65;
+    }
+
+    /* =============================================
+       TABLE
+    ============================================= */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead th {
+      background: rgba(56,189,248,0.08);
+      padding: 0.85rem 1rem;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.2s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(56,189,248,0.04); }
+
+    td {
+      padding: 0.75rem 1rem;
+      color: var(--text2);
+      vertical-align: top;
+    }
+
+    td:first-child { color: var(--text); font-weight: 500; }
+
+    td code, th code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      background: rgba(56,189,248,0.1);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+    }
+
+    /* =============================================
+       TABS
+    ============================================= */
+    .tabs {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      padding: 0.85rem 1.4rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text3);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: all 0.2s;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-btn:hover:not(.active) { color: var(--text2); }
+
+    .tab-panel {
+      display: none;
+      padding: 1.75rem;
+    }
+    .tab-panel.active { display: block; }
+
+    /* =============================================
+       BLE UUID BOX
+    ============================================= */
+    .uuid-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+      transition: all 0.25s;
+    }
+    .uuid-box:hover { border-color: var(--border2); }
+
+    .uuid-badge {
+      background: rgba(129,140,248,0.15);
+      color: var(--accent2);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .uuid-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .uuid-label {
+      font-size: 0.8rem;
+      color: var(--text3);
+    }
+
+    /* =============================================
+       CALLOUT
+    ============================================= */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0;
+      border-left: 3px solid;
+      font-size: 0.88rem;
+      line-height: 1.65;
+    }
+
+    .callout-info  { background: rgba(56,189,248,0.08);  border-color: var(--accent);  color: #bae6fd; }
+    .callout-warn  { background: rgba(251,146,60,0.08);  border-color: var(--accent5); color: #fed7aa; }
+    .callout-tip   { background: rgba(52,211,153,0.08);  border-color: var(--accent3); color: #a7f3d0; }
+
+    /* =============================================
+       BADGE INLINE
+    ============================================= */
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .badge-blue   { background: rgba(56,189,248,0.15);  color: var(--accent); }
+    .badge-purple { background: rgba(129,140,248,0.15); color: var(--accent2); }
+    .badge-green  { background: rgba(52,211,153,0.15);  color: var(--accent3); }
+    .badge-pink   { background: rgba(244,114,182,0.15); color: var(--accent4); }
+    .badge-orange { background: rgba(251,146,60,0.15);  color: var(--accent5); }
+
+    /* =============================================
+       LED STATUS BLOCK
+    ============================================= */
+    .led-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .led-item {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+      transition: all 0.25s;
+    }
+    .led-item:hover { border-color: var(--border2); }
+
+    .led-dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .led-dot.red    { background: #ef4444; color: #ef4444; }
+    .led-dot.yellow { background: #eab308; color: #eab308; }
+    .led-dot.blue-flash { background: #38bdf8; color: #38bdf8; animation: blink 1s infinite; }
+    .led-dot.blue   { background: #3b82f6; color: #3b82f6; }
+    .led-dot.green  { background: #22c55e; color: #22c55e; }
+    .led-dot.purple { background: #a855f7; color: #a855f7; }
+    .led-dot.flash  { background: #22c55e; color: #22c55e; animation: blink 0.5s infinite; }
+
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    .led-label { font-size: 0.82rem; color: var(--text); font-weight: 500; }
+    .led-state { font-size: 0.72rem; color: var(--text3); margin-top: 0.15rem; }
+
+    /* =============================================
+       PORTING SECTION
+    ============================================= */
+    .port-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      transition: all 0.3s;
+    }
+
+    .port-card:hover {
+      border-color: var(--border2);
+      box-shadow: 0 0 40px var(--glow);
+    }
+
+    .port-lang {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .port-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+    }
+
+    .port-title { font-size: 1.2rem; font-weight: 800; }
+    .port-sub   { font-size: 0.82rem; color: var(--text3); }
+
+    .port-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .port-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      font-size: 0.88rem;
+      color: var(--text2);
+      line-height: 1.55;
+    }
+
+    .port-step::before {
+      content: '→';
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 0.05rem;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      text-align: center;
+      padding: 3rem 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--text3);
+      font-size: 0.82rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 768px) {
+      nav { padding: 0 1rem; }
+      section { padding: 3rem 1rem; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .frame-row { min-width: 550px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION
+============================================================ -->
+<nav>
+  <a class="nav-logo" href="#hero">⬡ DJI R SDK</a>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#protocol">Protocol</a>
+    <a href="#ble">BLE Layer</a>
+    <a href="#connection">Connection</a>
+    <a href="#commands">Commands</a>
+    <a href="#gps">GPS</a>
+    <a href="#status">Camera Status</a>
+    <a href="#porting">Porting</a>
+  </div>
+</nav>
+
+<!-- ============================================================
+     HERO
+============================================================ -->
+<div class="hero" id="hero">
+  <div class="hero-orb hero-orb-1"></div>
+  <div class="hero-orb hero-orb-2"></div>
+  <div class="hero-orb hero-orb-3"></div>
+
+  <div class="hero-badge">
+    <span>📡</span> DJI Osmo GPS Bluetooth Remote Controller — Deep Dive
+  </div>
+
+  <h1 class="hero-title">
+    DJI R SDK Protocol<br/><span>Explained &amp; Visualised</span>
+  </h1>
+
+  <p class="hero-sub">
+    A complete walkthrough of the ESP32-C6 demo that connects to Osmo Action 4/5 Pro/6 and Osmo 360 cameras over BLE,
+    pushes GPS data at 10 Hz, controls recording, and reports key events—all using the DJI R SDK binary protocol.
+  </p>
+
+  <div class="hero-chips">
+    <span class="chip">ESP32-C6 / ESP-IDF v5.5</span>
+    <span class="chip">BLE GATT Client</span>
+    <span class="chip">DJI R SDK Protocol</span>
+    <span class="chip">LC76G GNSS Module</span>
+    <span class="chip">CRC-16 + CRC-32</span>
+    <span class="chip">NMEA 0183 Parsing</span>
+    <span class="chip">FreeRTOS Tasks</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     OVERVIEW
+============================================================ -->
+<section id="overview">
+  <div class="section-label">What &amp; Why</div>
+  <h2 class="section-title">Project Overview</h2>
+  <p class="section-desc">
+    This demo runs on an <strong>Espressif ESP32-C6</strong> microcontroller and acts as a fully-featured GPS-enabled Bluetooth remote controller
+    for DJI Osmo cameras. It demonstrates how to implement the <strong>DJI R SDK binary protocol</strong> from scratch using only a BLE GATT link.
+  </p>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-icon" style="background:rgba(56,189,248,0.12);">📡</div>
+      <div class="card-title">BLE GATT Communication</div>
+      <div class="card-desc">Acts as a GATT client. Scans for DJI cameras using manufacturer-specific advertisement bytes, connects, discovers service <code>0xFFF0</code>, enables notifications on <code>0xFFF4</code>, and writes commands to <code>0xFFF5</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(129,140,248,0.12);">🔒</div>
+      <div class="card-title">DJI R SDK Binary Protocol</div>
+      <div class="card-desc">A compact binary framing protocol. Every frame starts with <code>0xAA</code>, carries a 16-bit length + version, a command type, a sequence number, CRC-16 header checksum, a variable DATA payload (CmdSet + CmdID + body), and ends with CRC-32.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(52,211,153,0.12);">📍</div>
+      <div class="card-title">Real-Time GPS Push @ 10 Hz</div>
+      <div class="card-desc">Reads NMEA sentences (<code>$GNRMC</code>, <code>$GNGGA</code>) from an LC76G GNSS module at 10 Hz via UART, parses them, converts units, and streams the result to the camera using command <code>0x00 / 0x17</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(244,114,182,0.12);">🎬</div>
+      <div class="card-title">Camera Control</div>
+      <div class="card-desc">Start/stop recording, switch modes (video, hyperlapse, photo…), report virtual key presses (record, QS mode-cycle, snapshot), query firmware version, and subscribe to live camera status updates.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(251,146,60,0.12);">💡</div>
+      <div class="card-title">RGB Status LED</div>
+      <div class="card-desc">An onboard RGB LED gives real-time visual feedback: red (uninitialised) → yellow (BLE ready) → flashing blue (scanning) → solid blue (BLE connected) → solid green (protocol ready) → solid purple (GPS + protocol connected).</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(56,189,248,0.12);">🔌</div>
+      <div class="card-title">Portable Protocol Layer</div>
+      <div class="card-desc">The <code>protocol/</code> module is fully platform-independent. It has no ESP-IDF dependencies and can be dropped into any C project—Python ctypes, Android NDK, or a desktop test harness—with zero changes.</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     ARCHITECTURE
+============================================================ -->
+<section id="architecture">
+  <div class="section-label">Code Structure</div>
+  <h2 class="section-title">Layered Architecture</h2>
+  <p class="section-desc">The codebase is split into five clean layers. Data flows from hardware at the bottom up through the protocol decoder, the data store, and the logic layer.</p>
+
+  <div class="grid-3" style="margin-bottom:2.5rem;">
+    <div class="card">
+      <div class="card-icon" style="background:rgba(244,114,182,0.12);">🧠</div>
+      <div class="card-title"><code>logic/</code> — Business Logic</div>
+      <div class="card-desc">Seven modules: <strong>connect_logic</strong> (BLE + protocol handshake), <strong>command_logic</strong> (frame builder/sender), <strong>gps_logic</strong> (NMEA parser + push), <strong>status_logic</strong> (camera state cache), <strong>key_logic</strong> (button events), <strong>light_logic</strong> (RGB LED), <strong>enums_logic</strong> (shared enumerations).</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(129,140,248,0.12);">🗃️</div>
+      <div class="card-title"><code>data/</code> — Data Layer</div>
+      <div class="card-desc">Thread-safe store for inbound parsed frames. Exposes <code>data_wait_for_result_by_seq()</code> and <code>data_wait_for_result_by_cmd()</code> so the logic layer can block on a response. Also holds the BLE write wrappers used by <code>command_logic</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(56,189,248,0.12);">📦</div>
+      <div class="card-title"><code>protocol/</code> — Frame Codec</div>
+      <div class="card-desc">Four files: <strong>parser</strong> (decode/encode full frames), <strong>data_processor</strong> (dispatch to per-command creator/parser), <strong>data_descriptors</strong> (registry of all CmdSet/CmdID triplets), <strong>data_structures</strong> (packed C structs for every command and response).</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(52,211,153,0.12);">📶</div>
+      <div class="card-title"><code>ble/</code> — BLE Transport</div>
+      <div class="card-desc">Wraps ESP-IDF's NimBLE/Bluedroid GATTC API. Handles scanning (with DJI manufacturer-byte filter), connecting, MTU negotiation, service/characteristic discovery, CCCD notification enable, and BLE write/read.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(251,146,60,0.12);">🔧</div>
+      <div class="card-title"><code>utils/</code> — Utilities</div>
+      <div class="card-desc">CRC-16 and CRC-32 implementations used by the protocol layer to validate and compute checksums. Both are standard DJI-specified polynomial algorithms.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon" style="background:rgba(244,114,182,0.12);">🚀</div>
+      <div class="card-title"><code>main/</code> — Entry Point</div>
+      <div class="card-desc"><code>app_main()</code> orchestrates startup: init RGB → init GPS UART task → init BLE → init key logic → idle loop. All real work is done inside FreeRTOS tasks spawned by each module.</div>
+    </div>
+  </div>
+
+  <!-- Startup Flow -->
+  <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:1.5rem;">Startup Sequence</h3>
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-num">1</div>
+      <div class="flow-content">
+        <div class="flow-title">Init RGB LED &amp; set to RED</div>
+        <div class="flow-desc">Timer-based RGB driver starts. LED shows red = system not ready.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">2</div>
+      <div class="flow-content">
+        <div class="flow-title">Init GPS UART + spawn rx_task_GPS</div>
+        <div class="flow-desc">UART configured at 115200 baud on GPIO4/5. A command tells LC76G to output at 10 Hz. <code>rx_task_GPS</code> runs continuously, reads NMEA, parses, and pushes if connected.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">3</div>
+      <div class="flow-content">
+        <div class="flow-title">Init BLE (Bluedroid stack)</div>
+        <div class="flow-desc">NVS flash init, release classic BT memory, init BT controller, init Bluedroid, register GAP and GATTC callbacks, register one GATTC app profile. LED → yellow.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">4</div>
+      <div class="flow-content">
+        <div class="flow-title">Init key_logic (BOOT button)</div>
+        <div class="flow-desc">Priority-2 FreeRTOS task polls the BOOT button. Long-press triggers BLE scan + connection. Single-click toggles recording.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">5</div>
+      <div class="flow-content" style="border-color:var(--accent);">
+        <div class="flow-title">Idle loop — waiting for button press</div>
+        <div class="flow-desc">Main task sleeps in 5 s cycles. All work is done in the button task, GPS task, BLE callbacks, and timer callbacks.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     PROTOCOL
+============================================================ -->
+<section id="protocol">
+  <div class="section-label">Wire Format</div>
+  <h2 class="section-title">DJI R SDK Frame Structure</h2>
+  <p class="section-desc">Every packet—whether sent by the remote or received from the camera—follows this exact binary layout. All multi-byte integers are <strong>little-endian</strong>.</p>
+
+  <!-- Frame Visual -->
+  <div class="frame-visual" style="margin-bottom:2rem;">
+    <div class="frame-row">
+      <div class="frame-field ff-sof">
+        <div class="ff-name">SOF</div>
+        <div class="ff-size">1 byte</div>
+        <div class="ff-hex">0xAA</div>
+      </div>
+      <div class="frame-field ff-vl">
+        <div class="ff-name">Ver/Len</div>
+        <div class="ff-size">2 bytes</div>
+        <div class="ff-hex">[15:10] ver<br/>[9:0] len</div>
+      </div>
+      <div class="frame-field ff-ct">
+        <div class="ff-name">CmdType</div>
+        <div class="ff-size">1 byte</div>
+        <div class="ff-hex">[5] frame type<br/>[4:0] resp</div>
+      </div>
+      <div class="frame-field ff-enc">
+        <div class="ff-name">ENC</div>
+        <div class="ff-size">1 byte</div>
+        <div class="ff-hex">0x00<br/>no enc</div>
+      </div>
+      <div class="frame-field ff-res">
+        <div class="ff-name">RES</div>
+        <div class="ff-size">3 bytes</div>
+        <div class="ff-hex">00 00 00</div>
+      </div>
+      <div class="frame-field ff-seq">
+        <div class="ff-name">SEQ</div>
+        <div class="ff-size">2 bytes</div>
+        <div class="ff-hex">sequence<br/>number</div>
+      </div>
+      <div class="frame-field ff-c16">
+        <div class="ff-name">CRC-16</div>
+        <div class="ff-size">2 bytes</div>
+        <div class="ff-hex">SOF→SEQ</div>
+      </div>
+      <div class="frame-field ff-data">
+        <div class="ff-name">DATA (CmdSet | CmdID | Payload)</div>
+        <div class="ff-size">n bytes — variable</div>
+        <div class="ff-hex">command / response body</div>
+      </div>
+      <div class="frame-field ff-c32">
+        <div class="ff-name">CRC-32</div>
+        <div class="ff-size">4 bytes</div>
+        <div class="ff-hex">SOF→DATA</div>
+      </div>
+    </div>
+    <div class="frame-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(56,189,248,0.5)"></div> SOF (start-of-frame marker)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(129,140,248,0.5)"></div> Ver/Length word (LSB first)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(244,114,182,0.5)"></div> CmdType — frame &amp; response flags</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(251,146,60,0.5)"></div> ENC — encryption (0=none)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(100,116,139,0.5)"></div> RES — reserved padding</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(52,211,153,0.5)"></div> SEQ — sequence number</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(56,189,248,0.3)"></div> CRC-16 — header checksum</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(129,140,248,0.4)"></div> DATA — command payload</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(52,211,153,0.35)"></div> CRC-32 — full frame checksum</div>
+    </div>
+  </div>
+
+  <!-- Example Frame Breakdown -->
+  <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem;">Real Example — Mode Switch to Hyperlapse (CmdSet=0x1D, CmdID=0x04)</h3>
+  <div class="code-wrap" style="margin-bottom:2rem;">
+    <div class="code-header">
+      <span class="code-filename">Annotated byte array</span>
+      <span class="code-lang">HEX</span>
+    </div>
+    <div class="code-block">
+<span class="cm">// Full frame:  AA 1B 00 01 00 00 00 00 05 00 57 EE 1D 04 00 00 33 FF 0A 01 47 39 36 F4 FA E1 D0</span>
+
+<span class="va">AA</span>          <span class="cm">// SOF — always 0xAA</span>
+<span class="va">1B 00</span>       <span class="cm">// Ver/Len (little-endian) → 0x001B = 27 bytes total (ver=0, len=27)</span>
+<span class="va">01</span>          <span class="cm">// CmdType: bit5=0(cmd frame), bits4-0=1(response preferred, not mandatory)</span>
+<span class="va">00</span>          <span class="cm">// ENC: 0 = no encryption</span>
+<span class="va">00 00 00</span>    <span class="cm">// RES: reserved</span>
+<span class="va">05 00</span>       <span class="cm">// SEQ: 5 (little-endian)</span>
+<span class="va">57 EE</span>       <span class="cm">// CRC-16 over bytes 0-9 (SOF → SEQ)</span>
+<span class="va">1D 04</span>       <span class="cm">// DATA: CmdSet=0x1D, CmdID=0x04 (Mode Switch)</span>
+<span class="va">00 00 33 FF</span> <span class="cm">// device_id = 0xFF330000</span>
+<span class="va">0A</span>          <span class="cm">// mode = 0x0A = Hyperlapse</span>
+<span class="va">01 47 39 36</span> <span class="cm">// reserved[4]</span>
+<span class="va">F4 FA E1 D0</span> <span class="cm">// CRC-32 over bytes 0-22 (SOF → DATA)</span></div>
+  </div>
+
+  <!-- CmdType table -->
+  <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem;">CmdType Field Reference</h3>
+  <div class="table-wrap" style="margin-bottom:2rem;">
+    <table>
+      <thead><tr><th>Value</th><th>Enum Name</th><th>Frame Type</th><th>Response</th></tr></thead>
+      <tbody>
+        <tr><td><code>0x00</code></td><td><code>CMD_NO_RESPONSE</code></td><td><span class="badge badge-blue">Command</span></td><td>No response required — fire and forget</td></tr>
+        <tr><td><code>0x01</code></td><td><code>CMD_RESPONSE_OR_NOT</code></td><td><span class="badge badge-blue">Command</span></td><td>Response preferred, but not mandatory</td></tr>
+        <tr><td><code>0x02</code></td><td><code>CMD_WAIT_RESULT</code></td><td><span class="badge badge-blue">Command</span></td><td>Response mandatory — error if not received</td></tr>
+        <tr><td><code>0x20</code></td><td><code>ACK_NO_RESPONSE</code></td><td><span class="badge badge-purple">Response</span></td><td>No further response required</td></tr>
+        <tr><td><code>0x21</code></td><td><code>ACK_RESPONSE_OR_NOT</code></td><td><span class="badge badge-purple">Response</span></td><td>Further response preferred</td></tr>
+        <tr><td><code>0x22</code></td><td><code>ACK_WAIT_RESULT</code></td><td><span class="badge badge-purple">Response</span></td><td>Further response mandatory</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-tip">
+    <strong>Key rule about SEQ:</strong> The sender assigns the SEQ. If the receiver must reply, it echoes the exact same SEQ back. The <code>data_wait_for_result_by_seq()</code> function uses this to pair requests with responses.
+  </div>
+
+  <!-- DATA segment -->
+  <h3 style="font-size:1.1rem;font-weight:700;margin:2rem 0 1rem;">DATA Segment Layout</h3>
+  <div class="frame-visual">
+    <div class="frame-row" style="min-width:300px;">
+      <div class="frame-field" style="background:rgba(244,114,182,0.22);flex:0 0 80px;">
+        <div class="ff-name">CmdSet</div><div class="ff-size">1 byte</div>
+      </div>
+      <div class="frame-field" style="background:rgba(251,146,60,0.22);flex:0 0 80px;">
+        <div class="ff-name">CmdID</div><div class="ff-size">1 byte</div>
+      </div>
+      <div class="frame-field ff-data">
+        <div class="ff-name">Payload — Command Frame or Response Frame</div>
+        <div class="ff-size">(n − 2) bytes</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     BLE LAYER
+============================================================ -->
+<section id="ble">
+  <div class="section-label">Transport</div>
+  <h2 class="section-title">BLE Layer</h2>
+  <p class="section-desc">The BLE layer is responsible for finding the camera, connecting, discovering GATT characteristics, and reading/writing data. It is a thin wrapper over the ESP-IDF Bluedroid GATTC API.</p>
+
+  <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">GATT Service &amp; Characteristics</h3>
+  <div style="margin-bottom:2rem;">
+    <div class="uuid-box">
+      <div class="uuid-badge">SERVICE</div>
+      <div class="uuid-value">0xFFF0</div>
+      <div class="uuid-label">DJI R SDK primary service</div>
+    </div>
+    <div class="uuid-box">
+      <div class="uuid-badge">NOTIFY</div>
+      <div class="uuid-value">0xFFF4</div>
+      <div class="uuid-label">Camera → Remote (inbound data / status pushes)</div>
+    </div>
+    <div class="uuid-box">
+      <div class="uuid-badge">WRITE</div>
+      <div class="uuid-value">0xFFF5</div>
+      <div class="uuid-label">Remote → Camera (commands, GPS push, connect handshake)</div>
+    </div>
+  </div>
+
+  <h3 style="font-size:1rem;font-weight:700;margin-bottom:1.25rem;">BLE Connection Sequence</h3>
+  <div class="flow" style="margin-bottom:2rem;">
+    <div class="flow-step">
+      <div class="flow-num">1</div>
+      <div class="flow-content">
+        <div class="flow-title">BLE Scan — Active Scanning</div>
+        <div class="flow-desc">Sets scan params (interval=0x50, window=0x30) and starts scanning for 4 seconds. Each advertisement is tested with <code>bsp_link_is_dji_camera_adv()</code>: checks manufacturer-specific data bytes <code>AA 08 ?? ?? FA</code>. The camera with the strongest RSSI above −80 dBm is remembered.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">2</div>
+      <div class="flow-content">
+        <div class="flow-title">GATTC Connect &amp; MTU Negotiation</div>
+        <div class="flow-desc"><code>esp_ble_gattc_open()</code> initiates the connection. On <code>ESP_GATTC_CFG_MTU_EVT</code>, MTU is set to 500 bytes—required for larger GPS frames.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">3</div>
+      <div class="flow-content">
+        <div class="flow-title">Service &amp; Characteristic Discovery</div>
+        <div class="flow-desc"><code>esp_ble_gattc_search_service()</code> finds <code>0xFFF0</code>. Then <code>get_char_by_uuid</code> extracts handles for <code>0xFFF4</code> (notify) and <code>0xFFF5</code> (write). These handles are stored globally and used for all subsequent I/O.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">4</div>
+      <div class="flow-content">
+        <div class="flow-title">Enable CCCD Notifications</div>
+        <div class="flow-desc">Writes <code>0x0001</code> to the Client Characteristic Configuration Descriptor (CCCD) on <code>0xFFF4</code>, enabling the camera to push frames asynchronously. All inbound data triggers <code>receive_camera_notify_handler()</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-info">
+    <strong>Camera Wake-up via BLE Advertisement:</strong> If the camera is in sleep mode, it can be woken up by broadcasting a special payload for 2 seconds: <code>[10, 0xFF, 'W','K','P', mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]]</code>. The last 6 bytes are the camera's MAC address in reverse order.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     CONNECTION HANDSHAKE
+============================================================ -->
+<section id="connection">
+  <div class="section-label">Handshake Protocol</div>
+  <h2 class="section-title">4-Step Connection Handshake</h2>
+  <p class="section-desc">After the BLE link is up, both sides must perform a higher-level handshake using command <code>0x00 / 0x19</code> before any camera commands will be accepted.</p>
+
+  <div class="flow" style="margin-bottom:2rem;">
+    <div class="flow-step">
+      <div class="flow-num">1</div>
+      <div class="flow-content">
+        <div class="flow-title">Remote → Camera: Connection Request</div>
+        <div class="flow-desc">
+          Sends <code>CmdSet=0x00, CmdID=0x19</code> with:<br/>
+          • <code>device_id</code> = remote's device ID<br/>
+          • <code>mac_addr</code> = remote's BLE MAC (6 bytes)<br/>
+          • <code>verify_mode=1</code> (first pairing, show popup) or <code>0</code> (re-pair silently)<br/>
+          • <code>verify_data</code> = random 16-bit code to display on remote
+        </div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">2</div>
+      <div class="flow-content">
+        <div class="flow-title">Camera → Remote: Immediate ACK</div>
+        <div class="flow-desc">Camera replies immediately with <code>ret_code=0</code> to acknowledge receipt. The remote then waits for the camera to actively initiate a connection request.</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">3</div>
+      <div class="flow-content">
+        <div class="flow-title">Camera → Remote: Camera's Connection Request</div>
+        <div class="flow-desc">Camera sends its own <code>0x00/0x19</code> with <code>verify_mode=2</code> and <code>verify_data=0</code> (approved) or <code>1</code> (rejected). The camera's <code>device_id</code> field encodes the camera model (e.g. <code>0xFF55</code> = Osmo Action 6).</div>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-num">4</div>
+      <div class="flow-content" style="border-color:var(--accent3);">
+        <div class="flow-title">Remote → Camera: Final Response</div>
+        <div class="flow-desc">Remote sends a response frame (<code>ACK_NO_RESPONSE</code>) echoing the camera's SEQ. The <code>reserved[0]</code> byte carries a camera number (0 = single camera). On success, connection state transitions to <code>PROTOCOL_CONNECTED</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Device IDs -->
+  <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Supported Camera device_id Values</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Camera Model</th><th>device_id</th></tr></thead>
+      <tbody>
+        <tr><td>Osmo Action 4</td><td><code>0xFF33</code></td></tr>
+        <tr><td>Osmo Action 5 Pro</td><td><code>0xFF44</code></td></tr>
+        <tr><td>Osmo Action 6</td><td><code>0xFF55</code></td></tr>
+        <tr><td>Osmo 360</td><td><code>0xFF66</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     COMMANDS
+============================================================ -->
+<section id="commands">
+  <div class="section-label">Command Reference</div>
+  <h2 class="section-title">Supported Commands</h2>
+  <p class="section-desc">Each command is identified by a (CmdSet, CmdID) pair. The protocol layer routes construction and parsing through a registry of descriptor triplets.</p>
+
+  <div class="tabs">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('t-connect')">Connect (0019)</button>
+      <button class="tab-btn" onclick="showTab('t-version')">Version (0000)</button>
+      <button class="tab-btn" onclick="showTab('t-gps')">GPS Push (0017)</button>
+      <button class="tab-btn" onclick="showTab('t-record')">Recording (1D03)</button>
+      <button class="tab-btn" onclick="showTab('t-mode')">Mode Switch (1D04)</button>
+      <button class="tab-btn" onclick="showTab('t-status')">Cam Status (1D02)</button>
+      <button class="tab-btn" onclick="showTab('t-key')">Key Report (0011)</button>
+      <button class="tab-btn" onclick="showTab('t-power')">Power Mode (001A)</button>
+    </div>
+
+    <div class="tab-panel active" id="t-connect">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Connection Request <span class="badge badge-blue">CmdSet 0x00</span> <span class="badge badge-orange">CmdID 0x19</span></h4>
+      <p style="color:var(--text2);font-size:0.88rem;margin-bottom:1rem;">Used for both the remote-initiated and camera-initiated parts of the 4-step handshake.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Offset</th><th>Size</th><th>Field</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>4</td><td><code>device_id</code></td><td>Sender's device ID (camera model or remote ID)</td></tr>
+            <tr><td>4</td><td>1</td><td><code>mac_addr_len</code></td><td>MAC address length (usually 6)</td></tr>
+            <tr><td>5</td><td>16</td><td><code>mac_addr</code></td><td>Sender's BLE MAC address (padded to 16 bytes)</td></tr>
+            <tr><td>21</td><td>4</td><td><code>fw_version</code></td><td>Firmware version (set to 0)</td></tr>
+            <tr><td>25</td><td>1</td><td><code>conidx</code></td><td>Reserved</td></tr>
+            <tr><td>26</td><td>1</td><td><code>verify_mode</code></td><td>0=auto, 1=show popup, 2=verification result</td></tr>
+            <tr><td>27</td><td>2</td><td><code>verify_data</code></td><td>Random code (step 1) or 0/1 result (step 3)</td></tr>
+            <tr><td>29</td><td>4</td><td><code>reserved</code></td><td>Reserved</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-version">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Version Query <span class="badge badge-blue">CmdSet 0x00</span> <span class="badge badge-orange">CmdID 0x00</span></h4>
+      <p style="color:var(--text2);font-size:0.88rem;margin-bottom:1rem;">No command payload. Camera replies with product ID + SDK version string.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Offset</th><th>Size</th><th>Field</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>2</td><td><code>ack_result</code></td><td>0 = success</td></tr>
+            <tr><td>2</td><td>16</td><td><code>product_id</code></td><td>ASCII product ID, e.g. "DJI-RS3"</td></tr>
+            <tr><td>18</td><td>n</td><td><code>sdk_version</code></td><td>Variable: SDK version · Device name · Firmware version</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-gps">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">GPS Data Push <span class="badge badge-blue">CmdSet 0x00</span> <span class="badge badge-orange">CmdID 0x17</span></h4>
+      <p style="color:var(--text2);font-size:0.88rem;margin-bottom:1rem;">48-byte command frame sent at up to 10 Hz. Use <code>CMD_NO_RESPONSE</code>. No reply expected.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Offset</th><th>Size</th><th>Field</th><th>Units / Notes</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>4</td><td><code>year_month_day</code></td><td>year×10000 + month×100 + day</td></tr>
+            <tr><td>4</td><td>4</td><td><code>hour_minute_second</code></td><td>(hour+8)×10000 + min×100 + sec (UTC+8)</td></tr>
+            <tr><td>8</td><td>4</td><td><code>gps_longitude</code></td><td>int32 = actual_degrees × 10⁷</td></tr>
+            <tr><td>12</td><td>4</td><td><code>gps_latitude</code></td><td>int32 = actual_degrees × 10⁷</td></tr>
+            <tr><td>16</td><td>4</td><td><code>height</code></td><td>mm (altitude × 1000)</td></tr>
+            <tr><td>20</td><td>4</td><td><code>speed_to_north</code></td><td>float, cm/s</td></tr>
+            <tr><td>24</td><td>4</td><td><code>speed_to_east</code></td><td>float, cm/s</td></tr>
+            <tr><td>28</td><td>4</td><td><code>speed_to_wnward</code></td><td>float, cm/s (positive = descending)</td></tr>
+            <tr><td>32</td><td>4</td><td><code>vertical_accuracy</code></td><td>mm</td></tr>
+            <tr><td>36</td><td>4</td><td><code>horizontal_accuracy</code></td><td>mm</td></tr>
+            <tr><td>40</td><td>4</td><td><code>speed_accuracy</code></td><td>cm/s</td></tr>
+            <tr><td>44</td><td>4</td><td><code>satellite_number</code></td><td>count</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-record">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Recording Control <span class="badge badge-blue">CmdSet 0x1D</span> <span class="badge badge-orange">CmdID 0x03</span></h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Offset</th><th>Size</th><th>Field</th><th>Values</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>4</td><td><code>device_id</code></td><td><code>0x33FF0000</code> (remote ID)</td></tr>
+            <tr><td>4</td><td>1</td><td><code>record_ctrl</code></td><td>0 = Start recording, 1 = Stop recording</td></tr>
+            <tr><td>5</td><td>4</td><td><code>reserved</code></td><td>0x00000000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-mode">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Camera Mode Switch <span class="badge badge-blue">CmdSet 0x1D</span> <span class="badge badge-orange">CmdID 0x04</span></h4>
+      <div class="table-wrap" style="margin-bottom:1rem;">
+        <table>
+          <thead><tr><th>Offset</th><th>Field</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td><code>device_id</code></td><td><code>0xFF330000</code></td></tr>
+            <tr><td>4</td><td><code>mode</code></td><td>See camera mode table below</td></tr>
+            <tr><td>5</td><td><code>reserved[4]</code></td><td>e.g. <code>01 47 39 36</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mode Code</th><th>Mode Name</th></tr></thead>
+          <tbody>
+            <tr><td><code>0x00</code></td><td>Slow Motion</td></tr>
+            <tr><td><code>0x01</code></td><td>Video</td></tr>
+            <tr><td><code>0x02</code></td><td>Timelapse</td></tr>
+            <tr><td><code>0x05</code></td><td>Photo</td></tr>
+            <tr><td><code>0x0A</code></td><td>Hyperlapse</td></tr>
+            <tr><td><code>0x1A</code></td><td>Live Streaming</td></tr>
+            <tr><td><code>0x23</code></td><td>UVC Live Streaming</td></tr>
+            <tr><td><code>0x28</code></td><td>SuperNight</td></tr>
+            <tr><td><code>0x34</code></td><td>Subject Tracking</td></tr>
+            <tr><td><code>&gt; 0x34</code></td><td>Osmo 360 extended modes — use New Status Push (1D06)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-status">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Camera Status Push <span class="badge badge-purple">CmdSet 0x1D</span> <span class="badge badge-orange">CmdID 0x02</span></h4>
+      <p style="color:var(--text2);font-size:0.88rem;margin-bottom:1rem;">Camera sends this unsolicited whenever status changes, and periodically when subscribed with (1D05). It is 38 bytes.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Offset</th><th>Field</th><th>Key Values</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td><code>camera_mode</code></td><td>See mode switch table</td></tr>
+            <tr><td>1</td><td><code>camera_status</code></td><td>0=screen off, 1=preview, 2=playback, 3=recording, 5=pre-rec</td></tr>
+            <tr><td>2</td><td><code>video_resolution</code></td><td>10=1080P, 16=4K 16:9, 45=2.7K, 103=4K 4:3…</td></tr>
+            <tr><td>3</td><td><code>fps_idx</code></td><td>1=24, 2=25, 3=30, 4=48, 5=50, 6=60, 7=120…</td></tr>
+            <tr><td>4</td><td><code>eis_mode</code></td><td>0=Off, 1=RS, 2=HS, 3=RS+, 4=HB</td></tr>
+            <tr><td>5</td><td><code>record_time</code></td><td>seconds elapsed recording</td></tr>
+            <tr><td>19</td><td><code>remain_capacity</code></td><td>MB remaining on SD</td></tr>
+            <tr><td>23</td><td><code>remain_time</code></td><td>seconds of record time remaining</td></tr>
+            <tr><td>28</td><td><code>power_mode</code></td><td>0=normal, 3=sleep</td></tr>
+            <tr><td>37</td><td><code>camera_bat_percentage</code></td><td>0–100%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-key">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Key Report <span class="badge badge-blue">CmdSet 0x00</span> <span class="badge badge-orange">CmdID 0x11</span></h4>
+      <p style="color:var(--text2);font-size:0.88rem;margin-bottom:1rem;">Simulates physical button presses on the camera. The camera interprets them exactly as if a user pressed a hardware button.</p>
+      <div class="table-wrap" style="margin-bottom:1rem;">
+        <table>
+          <thead><tr><th>key_code</th><th>Button</th><th>Function</th></tr></thead>
+          <tbody>
+            <tr><td><code>0x01</code></td><td>Record</td><td>Short press: capture / start recording</td></tr>
+            <tr><td><code>0x02</code></td><td>QS</td><td>Short press: cycle to next mode (Quick Switch)</td></tr>
+            <tr><td><code>0x03</code></td><td>Snapshot</td><td>Short press: quick-capture from sleep; camera returns to sleep after</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout callout-warn">
+        <strong>mode field:</strong> Set to <code>0x01</code> to report <em>events</em> (short/long/double-click). Set to <code>0x00</code> to report raw press/release state.
+      </div>
+    </div>
+
+    <div class="tab-panel" id="t-power">
+      <h4 style="font-weight:700;margin-bottom:0.75rem;">Camera Power Mode <span class="badge badge-blue">CmdSet 0x00</span> <span class="badge badge-orange">CmdID 0x1A</span></h4>
+      <p style="color:var(--text2);font-size:0.88rem;margin-bottom:1rem;">Put the camera to sleep or wake it to normal mode.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>power_mode Value</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td>Normal working mode (wake up)</td></tr>
+            <tr><td><code>3</code></td><td>Sleep mode</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout callout-warn" style="margin-top:1rem;">
+        Once the camera enters sleep mode it can no longer receive data. To wake it you must broadcast the special wakeup advertisement (see BLE section) for 2 seconds.
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     GPS
+============================================================ -->
+<section id="gps">
+  <div class="section-label">GNSS Integration</div>
+  <h2 class="section-title">GPS Data Pipeline</h2>
+  <p class="section-desc">The LC76G GNSS module outputs standard NMEA 0183 sentences. The firmware parses them, converts units, filters outliers, and streams the result to the camera at up to 10 Hz.</p>
+
+  <div class="grid-2" style="margin-bottom:2rem;">
+    <div class="flow">
+      <h3 style="font-size:1rem;font-weight:700;margin-bottom:1.25rem;">Data Flow</h3>
+      <div class="flow-step">
+        <div class="flow-num" style="font-size:0.7rem;background:linear-gradient(135deg,var(--accent3),var(--accent));">UART</div>
+        <div class="flow-content">
+          <div class="flow-title">LC76G → ESP32-C6 UART</div>
+          <div class="flow-desc">GPIO4 (TX to LC76G RX), GPIO5 (RX from LC76G TX). Baud: 115200. Command <code>$PAIR050,100*22</code> sets 10 Hz output.</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num" style="font-size:0.7rem;background:linear-gradient(135deg,var(--accent3),var(--accent));">NMEA</div>
+        <div class="flow-content">
+          <div class="flow-title">Parse $GNRMC + $GNGGA</div>
+          <div class="flow-desc"><code>Parse_GNRMC()</code>: time, lat/lon, speed, course, date.<br/><code>Parse_GNGGA()</code>: fix quality, satellite count, altitude, descend speed (from delta-altitude).</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num" style="font-size:0.7rem;background:linear-gradient(135deg,var(--accent3),var(--accent));">FILT</div>
+        <div class="flow-content">
+          <div class="flow-title">Validity + Outlier Filter</div>
+          <div class="flow-desc">Both RMC and GGA must be valid. If lat/lon jump more than ~1 km from the previous reading, the data point is rejected. Consecutive invalid readings increment <code>gps_invalid_count</code>.</div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num" style="font-size:0.7rem;background:linear-gradient(135deg,var(--accent3),var(--accent));">PUSH</div>
+        <div class="flow-content" style="border-color:var(--accent3);">
+          <div class="flow-title">Push via CmdSet 0x00 / CmdID 0x17</div>
+          <div class="flow-desc">Only pushed when <code>PROTOCOL_CONNECTED</code> and GPS is valid. Coordinates scaled to ×10⁷, altitude to mm, speeds to cm/s, time to UTC+8 compound integer.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Unit Conversions</h3>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span class="code-filename">gps_logic.c — gps_push_data()</span>
+          <span class="code-lang">C</span>
+        </div>
+        <div class="code-block">
+<span class="cm">// Date: year*10000 + month*100 + day</span>
+<span class="ty">int32_t</span> year_month_day =
+  (GPS_Data.Year + <span class="nu">2000</span>) * <span class="nu">10000</span>
+  + GPS_Data.Month * <span class="nu">100</span>
+  + GPS_Data.Day;
+
+<span class="cm">// Time: (hour+8)*10000 + min*100 + sec (UTC+8)</span>
+<span class="ty">int32_t</span> hour_minute_second =
+  (GPS_Data.Hour + <span class="nu">8</span>) * <span class="nu">10000</span>
+  + GPS_Data.Minute * <span class="nu">100</span>
+  + (<span class="ty">int32_t</span>)GPS_Data.Second;
+
+<span class="cm">// Latitude/Longitude: degrees × 10^7</span>
+<span class="ty">int32_t</span> gps_longitude = (<span class="ty">int32_t</span>)(GPS_Data.Longitude * <span class="nu">1e7</span>);
+<span class="ty">int32_t</span> gps_latitude  = (<span class="ty">int32_t</span>)(GPS_Data.Latitude  * <span class="nu">1e7</span>);
+
+<span class="cm">// Height: meters → mm</span>
+<span class="ty">int32_t</span> height = (<span class="ty">int32_t</span>)(GPS_Data.Altitude * <span class="nu">1000</span>);
+
+<span class="cm">// Speed: m/s → cm/s</span>
+<span class="ty">float</span> speed_to_north = GPS_Data.Velocity_North * <span class="nu">100</span>;
+<span class="ty">float</span> speed_to_east  = GPS_Data.Velocity_East  * <span class="nu">100</span>;
+<span class="ty">float</span> speed_to_wnward = GPS_Data.Velocity_Descend * <span class="nu">100</span>;</div>
+      </div>
+
+      <div class="callout callout-tip" style="margin-top:1rem;">
+        <strong>NMEA to decimal degrees:</strong> NMEA uses DDmm.mmmmm format. The formula is: <code>degrees = int(raw/100) + (raw mod 100) / 60</code>. South and West are negated.
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     CAMERA STATUS
+============================================================ -->
+<section id="status">
+  <div class="section-label">Feedback</div>
+  <h2 class="section-title">Camera Status &amp; LED Feedback</h2>
+  <p class="section-desc">The firmware subscribes to camera status pushes (CmdSet 0x1D, CmdID 0x05) with mode 3 at 2 Hz. The LED reflects the connection state in real time.</p>
+
+  <h3 style="font-size:1rem;font-weight:700;margin-bottom:1.25rem;">RGB LED Status Map</h3>
+  <div class="led-grid" style="margin-bottom:2rem;">
+    <div class="led-item">
+      <div class="led-dot red"></div>
+      <div>
+        <div class="led-label">Red (solid)</div>
+        <div class="led-state">System uninitialised</div>
+      </div>
+    </div>
+    <div class="led-item">
+      <div class="led-dot yellow"></div>
+      <div>
+        <div class="led-label">Yellow (solid)</div>
+        <div class="led-state">BLE stack ready, waiting</div>
+      </div>
+    </div>
+    <div class="led-item">
+      <div class="led-dot blue-flash"></div>
+      <div>
+        <div class="led-label">Blue (flashing)</div>
+        <div class="led-state">Scanning for camera</div>
+      </div>
+    </div>
+    <div class="led-item">
+      <div class="led-dot blue"></div>
+      <div>
+        <div class="led-label">Blue (solid)</div>
+        <div class="led-state">BLE link connected</div>
+      </div>
+    </div>
+    <div class="led-item">
+      <div class="led-dot green"></div>
+      <div>
+        <div class="led-label">Green (solid)</div>
+        <div class="led-state">Protocol handshake complete</div>
+      </div>
+    </div>
+    <div class="led-item">
+      <div class="led-dot purple"></div>
+      <div>
+        <div class="led-label">Purple (solid)</div>
+        <div class="led-state">Protocol + GPS signal acquired</div>
+      </div>
+    </div>
+    <div class="led-item">
+      <div class="led-dot flash"></div>
+      <div>
+        <div class="led-label">Green (flashing)</div>
+        <div class="led-state">Recording in progress</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-info">
+    <strong>Status subscription:</strong> After protocol connection is established, <code>status_logic</code> sends <code>CmdSet=0x1D, CmdID=0x05</code> with <code>push_mode=3, push_freq=20</code> (=2 Hz). The camera then pushes <code>1D02</code> frames on every state change and periodically.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     PORTING
+============================================================ -->
+<section id="porting">
+  <div class="section-label">Next Steps</div>
+  <h2 class="section-title">Porting to Python or Android</h2>
+  <p class="section-desc">
+    The DJI R SDK protocol layer is <strong>fully platform-independent C</strong>. Only the BLE transport and UART GPS input need to be replaced.
+    Here is what each platform requires.
+  </p>
+
+  <div class="grid-2" style="margin-bottom:2rem;">
+    <!-- PYTHON -->
+    <div class="port-card">
+      <div class="port-lang">
+        <div class="port-icon" style="background:rgba(56,189,248,0.12);">🐍</div>
+        <div>
+          <div class="port-title">Python Port</div>
+          <div class="port-sub">Desktop / Raspberry Pi — using <code>bleak</code> + <code>struct</code></div>
+        </div>
+      </div>
+
+      <ul class="port-steps">
+        <li class="port-step"><strong>BLE:</strong> Use <code>bleak</code> (async Python BLE library). Scan for devices with manufacturer data matching <code>AA 08 ?? ?? FA</code>. Connect and discover service <code>0xFFF0</code>, characteristics <code>0xFFF4</code> (notify) and <code>0xFFF5</code> (write).</li>
+        <li class="port-step"><strong>Frame builder:</strong> Re-implement <code>protocol_create_frame()</code> using Python's <code>struct</code> module for little-endian packing. Port the CRC-16 and CRC-32 functions (or use <code>crcmod</code> library).</li>
+        <li class="port-step"><strong>Frame parser:</strong> Mirror <code>protocol_parse_notification()</code>. Validate SOF, parse Ver/Len, verify CRC-16 and CRC-32, extract CmdSet + CmdID, dispatch to per-command parsers using <code>struct.unpack_from()</code>.</li>
+        <li class="port-step"><strong>GPS:</strong> Use <code>pynmea2</code> to parse NMEA from a serial port or GPS device. Convert using the same unit formulas shown above.</li>
+        <li class="port-step"><strong>Async I/O:</strong> Use Python <code>asyncio</code> + <code>bleak</code>'s notification callback. A <code>asyncio.Queue</code> bridges the notify callback and the command response waiter.</li>
+        <li class="port-step"><strong>Key entry points:</strong> <code>connect_logic_protocol_connect()</code>, <code>command_logic_start_record()</code>, <code>command_logic_push_gps_data()</code>, <code>command_logic_switch_camera_mode()</code>.</li>
+      </ul>
+    </div>
+
+    <!-- ANDROID -->
+    <div class="port-card">
+      <div class="port-lang">
+        <div class="port-icon" style="background:rgba(52,211,153,0.12);">🤖</div>
+        <div>
+          <div class="port-title">Android Port</div>
+          <div class="port-sub">Kotlin / Java — using <code>android.bluetooth.le</code></div>
+        </div>
+      </div>
+
+      <ul class="port-steps">
+        <li class="port-step"><strong>BLE scan:</strong> Use <code>BluetoothLeScanner</code> with a <code>ScanFilter</code> or parse <code>ScanRecord</code> bytes in <code>onScanResult()</code>. Check manufacturer data bytes <code>AA 08 ?? ?? FA</code> to identify DJI cameras.</li>
+        <li class="port-step"><strong>GATT connection:</strong> Call <code>device.connectGatt()</code>. On <code>onServicesDiscovered()</code>, find characteristic UUID <code>0000FFF4-0000-1000-8000-00805F9B34FB</code> and write CCCD descriptor to enable notifications.</li>
+        <li class="port-step"><strong>Frame codec:</strong> Implement in Kotlin using <code>java.nio.ByteBuffer</code> with <code>ByteOrder.LITTLE_ENDIAN</code>. Use <code>CRC32</code> from <code>java.util.zip</code> (verify the polynomial matches!) or reuse the C code via JNI/NDK.</li>
+        <li class="port-step"><strong>GPS:</strong> Register a <code>LocationListener</code> or use the Fused Location Provider. Convert lat/lon doubles to ×10⁷ integers. Compute velocities from consecutive fixes.</li>
+        <li class="port-step"><strong>Threading:</strong> Run all BLE callbacks on the main thread; dispatch command construction and waiting to a <code>CoroutineScope</code> (Kotlin) or background <code>HandlerThread</code>. Use <code>CompletableFuture</code> or <code>Channel</code> to await responses.</li>
+        <li class="port-step"><strong>Permissions:</strong> Declare <code>BLUETOOTH_SCAN</code>, <code>BLUETOOTH_CONNECT</code>, <code>ACCESS_FINE_LOCATION</code> in <code>AndroidManifest.xml</code> and request them at runtime (Android 12+).</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Protocol-layer reuse note -->
+  <div class="callout callout-tip">
+    <strong>Reuse the C protocol layer via JNI (Android) or ctypes (Python):</strong> The <code>protocol/</code> directory has zero ESP-IDF dependencies. Compile it as a shared library with <code>gcc</code> or the Android NDK and call into it directly. This guarantees bit-exact compatibility with the original implementation.
+  </div>
+
+  <h3 style="font-size:1rem;font-weight:700;margin:2rem 0 1rem;">Things That Are the Same on Every Platform</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Frame format</td><td>Identical binary layout. SOF=0xAA, little-endian, CRC-16 header, CRC-32 full.</td></tr>
+        <tr><td>CRC polynomials</td><td>Must match exactly. Use the values from <code>custom_crc16.c</code> and <code>custom_crc32.c</code>.</td></tr>
+        <tr><td>GATT UUIDs</td><td>Service 0xFFF0, Notify 0xFFF4, Write 0xFFF5. Same on all supported cameras.</td></tr>
+        <tr><td>BLE adv fingerprint</td><td>Manufacturer data bytes 0,1,4 = <code>AA, 08, FA</code>.</td></tr>
+        <tr><td>4-step handshake</td><td>Exactly 4 messages on CmdSet=0x00, CmdID=0x19. SEQ must be echoed.</td></tr>
+        <tr><td>GPS units</td><td>Coords ×10⁷, altitude in mm, speeds in cm/s, time UTC+8 compound int.</td></tr>
+        <tr><td>Common return codes</td><td>0x00=OK, 0x01=parse error, 0x02=exec failed, 0xFF=undefined.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer>
+  <p>Based on the open-source <strong>Osmo-GPS-Controller-Demo</strong> by SZ DJI Technology Co., Ltd. (MIT License)</p>
+  <p style="margin-top:0.5rem;">Documentation generated for porting reference. Protocol details verified against source code in <code>protocol/</code>, <code>logic/</code>, and <code>docs/</code>.</p>
+</footer>
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+  /* Tab switching */
+  function showTab(id) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  /* Intersection observer for scroll animations */
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.08 });
+
+  document.querySelectorAll('.card, .flow-content, .uuid-box, .led-item, .port-card').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
